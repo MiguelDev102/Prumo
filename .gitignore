@@ -1,0 +1,28 @@
+# Build output
+/dist/
+/bin/
+/obj/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Local diagnostics and generated reports
+Relatorios/
+Reports/
+*.log
+Diagnostico-*.txt
+Auditoria-*.txt
+Limpeza-*.txt
+Arquivos-grandes-*.csv
+Duplicatas-confirmadas-*.csv
+Bateria-*.html
+
+# Local machine / temporary data
+*.tmp
+*.temp
+*.bak
+Thumbs.db
+Desktop.ini
