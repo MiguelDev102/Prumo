@@ -24,18 +24,21 @@
 - [x] Build local com metadados 2.0.0.0; ZIP portátil com 13 entradas.
 - [x] 12 hashes SHA-256 conferidos sem divergência.
 - [x] Workflow do GitHub Actions verifica sintaxe, executa testes, compila, confere 12 hashes e as 2 imagens no ZIP.
-- [ ] Aguardar CI do commit com as imagens e a atualização final do build.
+- [x] GitHub Actions #8 aprovado no commit final da branch release/v2.0.0.
 - [ ] Teste manual completo em outra instalação Windows 10/11 (o CI executa testes automatizados, não substitui essa validação visual).
 
 ## Git e publicação
 - [x] Repositório de destino confirmado: MiguelDev102/Prumo.
 - [x] Branch release/v2.0.0 criada a partir do HEAD da main pública, preservando o histórico.
 - [x] Revisão dos arquivos rastreados: sem executáveis, ZIPs, backups, relatórios locais ou credenciais.
-- [x] PR #1 direcionado para main; capturas e documentação incluídas na branch.
-- [ ] Aprovar e mesclar o PR na main após CI aprovado.
-- [ ] Criar a tag remota v2.0.0 após o merge.
-- [ ] Criar a GitHub Release e anexar o ZIP portátil e SHA256SUMS.txt.
+- [x] PR #1 mesclado na main, preservando os quatro commits da atualização.
+- [x] Merge commit: ba7033ff6df3489abe3b32f5fe74ad80717fca03.
+- [x] Tag anotada v2.0.0 criada e enviada ao GitHub.
+- [x] GitHub Release v2.0.0 publicada com o ZIP portátil, SHA256SUMS.txt e checksum do ZIP.
+- [x] Descrição e tópicos do repositório atualizados.
 
-## Estado desta etapa
+## Estado final
 
-A versão 2.0.0 está preparada em uma branch baseada no histórico público original. A janela e o diálogo de revisão foram conferidos visualmente na instalação local; duas capturas reais foram adicionadas ao README com conteúdo local redigido. O build portátil inclui as imagens, para que as referências continuem funcionando após extração. A bateria comportamental também passou no runner Windows do GitHub Actions. O CI do pacote final está pendente antes do merge.
+A versão 2.0.0 foi publicada em https://github.com/MiguelDev102/Prumo/releases/tag/v2.0.0.
+
+O GitHub Actions passou em todas as etapas; as capturas reais foram adicionadas ao README e incluídas no pacote portátil com dados locais ocultados. A única validação ainda recomendada é um teste manual em outra instalação Windows 10/11.
