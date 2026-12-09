@@ -22,7 +22,9 @@ $required = @($launcher, $core, $cleanupModule, $manifest,
     (Join-Path $projectRoot 'README.md'),
     (Join-Path $projectRoot 'GUIA.md'),
     (Join-Path $projectRoot 'CHANGELOG.md'),
-    (Join-Path $projectRoot 'docs\SEGURANCA.md'))
+    (Join-Path $projectRoot 'docs\SEGURANCA.md'),
+    (Join-Path $projectRoot 'docs\screenshots\prumo-v2-main.png'),
+    (Join-Path $projectRoot 'docs\screenshots\prumo-v2-cleanup-preview.png'))
 
 foreach ($file in $required) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -76,6 +78,11 @@ try {
     Copy-Item -LiteralPath (Join-Path $projectRoot 'SECURITY.md') -Destination $stageDir -Force
     New-Item -ItemType Directory -Path (Join-Path $stageDir 'docs') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\SEGURANCA.md') -Destination (Join-Path $stageDir 'docs\SEGURANCA.md') -Force
+    $screenshotDestination = Join-Path $stageDir 'docs\screenshots'
+    New-Item -ItemType Directory -Path $screenshotDestination -Force | Out-Null
+    foreach ($screenshotName in @('prumo-v2-main.png', 'prumo-v2-cleanup-preview.png')) {
+        Copy-Item -LiteralPath (Join-Path $projectRoot ('docs\screenshots\' + $screenshotName)) -Destination $screenshotDestination -Force
+    }
 
     if (-not (Test-Path -LiteralPath $exePath -PathType Leaf) -or (Get-Item -LiteralPath $exePath).Length -lt 8192) {
         throw 'Executable was not created correctly.'

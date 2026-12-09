@@ -20,22 +20,22 @@
 - [x] Tooltips explicam finalidade, alterações, riscos e limites das ações.
 - [x] Janela principal e diálogo de prévia validados visualmente com o aplicativo real aberto.
 - [x] Capturas reais incluídas no README; caminhos, logs e nomes de arquivos locais ocultados por privacidade.
-- [x] Build local recompilado com metadados 2.0.0.0; ZIP portátil criado.
-- [x] 10 hashes SHA-256 conferidos sem divergência.
-- [x] Workflow do GitHub Actions atualizado para validar sintaxe, executar testes, compilar e conferir pacote/hashes.
-- [x] GitHub Actions aprovado no PR #1 no commit 0b2672f: sintaxe, testes, build, hashes e upload do artefato concluídos com sucesso.
+- [x] As duas capturas também são copiadas para o pacote portátil para manter os links do README funcionais.
+- [x] Build local com metadados 2.0.0.0; ZIP portátil com 13 entradas.
+- [x] 12 hashes SHA-256 conferidos sem divergência.
+- [x] Workflow do GitHub Actions verifica sintaxe, executa testes, compila, confere 12 hashes e as 2 imagens no ZIP.
+- [ ] Aguardar CI do commit com as imagens e a atualização final do build.
 - [ ] Teste manual completo em outra instalação Windows 10/11 (o CI executa testes automatizados, não substitui essa validação visual).
 
 ## Git e publicação
 - [x] Repositório de destino confirmado: MiguelDev102/Prumo.
 - [x] Branch release/v2.0.0 criada a partir do HEAD da main pública, preservando o histórico.
 - [x] Revisão dos arquivos rastreados: sem executáveis, ZIPs, backups, relatórios locais ou credenciais.
-- [x] PR #1 direcionado para main; imagens e documentação incluídas nesta branch antes do merge.
-- [ ] Aguardar GitHub Actions do commit das capturas e documentação.
-- [ ] Mesclar o PR na main após CI aprovado.
+- [x] PR #1 direcionado para main; capturas e documentação incluídas na branch.
+- [ ] Aprovar e mesclar o PR na main após CI aprovado.
 - [ ] Criar a tag remota v2.0.0 após o merge.
 - [ ] Criar a GitHub Release e anexar o ZIP portátil e SHA256SUMS.txt.
 
 ## Estado desta etapa
 
-A versão 2.0.0 está preparada em uma branch baseada no histórico público original. A janela e o diálogo de revisão foram conferidos visualmente na instalação local; duas capturas reais foram adicionadas ao README com conteúdo local redigido. A bateria comportamental também passou no runner Windows do GitHub Actions. A versão continua separada da main até o CI da atualização de imagens e documentação concluir.
+A versão 2.0.0 está preparada em uma branch baseada no histórico público original. A janela e o diálogo de revisão foram conferidos visualmente na instalação local; duas capturas reais foram adicionadas ao README com conteúdo local redigido. O build portátil inclui as imagens, para que as referências continuem funcionando após extração. A bateria comportamental também passou no runner Windows do GitHub Actions. O CI do pacote final está pendente antes do merge.
