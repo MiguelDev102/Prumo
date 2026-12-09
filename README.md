@@ -13,6 +13,20 @@ Prumo é uma ferramenta local para diagnóstico, auditoria de arquivos e limpeza
 | Analisar arquivos | Procura arquivos grandes e duplicatas exatas em pastas pessoais, com limites de tempo e quantidade. | Não |
 | Relatório da bateria | Solicita ao Windows um relatório HTML de bateria. | Cria um relatório |
 
+## Capturas de tela
+
+**Janela principal**
+
+![Janela principal do Prumo 2.0.0](docs/screenshots/prumo-v2-main.png)
+
+*Saída da atividade local ocultada na captura para proteger caminhos e informações do computador.*
+
+**Revisão da limpeza**
+
+![Prévia de limpeza do Prumo 2.0.0](docs/screenshots/prumo-v2-cleanup-preview.png)
+
+*Exemplo da etapa de revisão antes da confirmação. Os nomes dos temporários locais foram ocultados. A captura não confirma nem executa a exclusão; quantidade e espaço estimado variam conforme o computador.*
+
 ## Regras da limpeza
 
 A limpeza considera somente arquivos diretamente dentro de %LOCALAPPDATA%\Temp, com data de modificação superior a sete dias. Não percorre subpastas nem inclui %WINDIR%\Temp, Downloads, Documentos, Área de Trabalho, vídeos, imagens, Prefetch, caches de navegador ou Lixeira.

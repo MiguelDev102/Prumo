@@ -14,27 +14,28 @@
 ## Testes, interface e pacote
 - [x] Bateria comportamental em pastas descartáveis: 31 aprovados, 0 falhas, 1 cenário ignorado.
 - [x] Repetição dos testes na cópia de preparação da branch release/v2.0.0.
+- [x] Testes comportamentais também executados no runner Windows isolado do GitHub Actions.
 - [x] Cenários de arquivo bloqueado, ACL de exclusão/listagem, falha de enumeração, atributos especiais, prévia adulterada/expirada e junction testados.
 - [x] README, Guia, Changelog, política de segurança e resultado dos testes atualizados.
 - [x] Tooltips explicam finalidade, alterações, riscos e limites das ações.
+- [x] Janela principal e diálogo de prévia validados visualmente com o aplicativo real aberto.
+- [x] Capturas reais incluídas no README; caminhos, logs e nomes de arquivos locais ocultados por privacidade.
 - [x] Build local recompilado com metadados 2.0.0.0; ZIP portátil criado.
 - [x] 10 hashes SHA-256 conferidos sem divergência.
 - [x] Workflow do GitHub Actions atualizado para validar sintaxe, executar testes, compilar e conferir pacote/hashes.
-- [x] GitHub Actions aprovado no PR #1: sintaxe, testes, build, hashes e upload do artefato concluídos com sucesso.
-- [ ] Validar visualmente a janela e os diálogos com cliques em uma sessão real.
-- [ ] Repetir a validação em outra conta/instalação Windows 10/11.
+- [x] GitHub Actions aprovado no PR #1 no commit 0b2672f: sintaxe, testes, build, hashes e upload do artefato concluídos com sucesso.
+- [ ] Teste manual completo em outra instalação Windows 10/11 (o CI executa testes automatizados, não substitui essa validação visual).
 
 ## Git e publicação
 - [x] Repositório de destino confirmado: MiguelDev102/Prumo.
 - [x] Branch release/v2.0.0 criada a partir do HEAD da main pública, preservando o histórico.
-- [x] Commit 34881e3 enviado; branch local sincronizada e sem alterações pendentes.
-- [x] PR #1 aberto em modo rascunho, direcionado para main.
 - [x] Revisão dos arquivos rastreados: sem executáveis, ZIPs, backups, relatórios locais ou credenciais.
-- [ ] Conferir visualmente a interface e concluir a revisão do PR.
-- [ ] Converter o PR em pronto para revisão e mesclar na main após aprovação.
+- [x] PR #1 direcionado para main; imagens e documentação incluídas nesta branch antes do merge.
+- [ ] Aguardar GitHub Actions do commit das capturas e documentação.
+- [ ] Mesclar o PR na main após CI aprovado.
 - [ ] Criar a tag remota v2.0.0 após o merge.
 - [ ] Criar a GitHub Release e anexar o ZIP portátil e SHA256SUMS.txt.
 
 ## Estado desta etapa
 
-A versão 2.0.0 está enviada ao GitHub em uma branch separada e o PR #1 está aberto como rascunho. O GitHub Actions passou e publicou um artefato temporário de build (retenção de 14 dias). A main não foi alterada, e ainda não existe tag ou GitHub Release oficial. A validação visual manual e o teste em outra instalação continuam pendentes.
+A versão 2.0.0 está preparada em uma branch baseada no histórico público original. A janela e o diálogo de revisão foram conferidos visualmente na instalação local; duas capturas reais foram adicionadas ao README com conteúdo local redigido. A bateria comportamental também passou no runner Windows do GitHub Actions. A versão continua separada da main até o CI da atualização de imagens e documentação concluir.
