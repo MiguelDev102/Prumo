@@ -1,4 +1,4 @@
-name: Build
+name: Validate, test and build
 
 on:
   push:
@@ -11,9 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  validate-test-build:
     runs-on: windows-latest
-
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -21,35 +20,115 @@ jobs:
       - name: Validate PowerShell syntax
         shell: powershell
         run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            "$PWD\src\Prumo.ps1",
-            [ref]$tokens,
-            [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List
-            throw "PowerShell syntax validation failed."
+          $files = @(
+            "src\Prumo.ps1",
+            "src\Prumo.Cleanup.psm1",
+            "tests\Test-Cleanup.ps1",
+            "build.ps1"
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $file),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              Write-Host "Syntax errors in $file"
+              $errors | Format-List
+              throw "PowerShell syntax validation failed."
+            }
+          }
+
+      - name: Run disposable-folder behavioral tests
+        shell: powershell
+        run: |
+          & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ".\tests\Test-Cleanup.ps1"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Behavioral tests failed with exit code $LASTEXITCODE."
           }
 
       - name: Build Prumo
         shell: powershell
         run: .\build.ps1
 
-      - name: Verify build output
+      - name: Verify portable package and SHA-256
         shell: powershell
         run: |
-          $exe = ".\dist\Prumo\Prumo.exe"
-          $script = ".\dist\Prumo\Prumo.ps1"
-          if (!(Test-Path $exe)) { throw "Prumo.exe was not generated." }
-          if (!(Test-Path $script)) { throw "Prumo.ps1 was not copied." }
-          if ((Get-Item $exe).Length -lt 8192) { throw "Executable is unexpectedly small." }
+          $release = ".\dist\Prumo-2.0.0"
+          $required = @(
+            "Prumo.exe",
+            "Prumo.ps1",
+            "Prumo.Cleanup.psm1",
+            "app.manifest",
+            "LICENSE",
+            "README.md",
+            "GUIA.md",
+            "CHANGELOG.md",
+            "SECURITY.md",
+            "docs\SEGURANCA.md",
+            "docs\screenshots\prumo-v2-main.png",
+            "docs\screenshots\prumo-v2-cleanup-preview.png",
+            "SHA256SUMS.txt"
+          )
+          foreach ($name in $required) {
+            $path = Join-Path $release $name
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing release file: $name"
+            }
+          }
+
+          $metadata = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $release "Prumo.exe"))
+          if ($metadata.FileVersion -ne "2.0.0.0" -or $metadata.ProductName -ne "Prumo") {
+            throw "Unexpected executable metadata."
+          }
+
+          $hashLines = Get-Content -LiteralPath (Join-Path $release "SHA256SUMS.txt")
+          if ($hashLines.Count -ne 12) {
+            throw "Expected 12 SHA-256 entries, found $($hashLines.Count)."
+          }
+          foreach ($line in $hashLines) {
+            if ($line -notmatch "^([0-9A-Fa-f]{64})  (.+)$") {
+              throw "Invalid SHA-256 entry: $line"
+            }
+            $actual = (Get-FileHash -LiteralPath (Join-Path $release $Matches[2]) -Algorithm SHA256).Hash
+            if ($actual -ne $Matches[1]) {
+              throw "SHA-256 mismatch: $($Matches[2])"
+            }
+          }
+
+          $zipPath = ".\dist\Prumo-v2.0.0-windows.zip"
+          if (!(Test-Path -LiteralPath $zipPath -PathType Leaf)) {
+            throw "Portable ZIP was not generated."
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
+            if ($entries.Count -ne 13) {
+              throw "Expected 13 portable ZIP entries, found $($entries.Count)."
+            }
+            foreach ($screenshot in @(
+              "docs/screenshots/prumo-v2-main.png",
+              "docs/screenshots/prumo-v2-cleanup-preview.png"
+            )) {
+              if ($entries -notcontains $screenshot) {
+                throw "Screenshot missing from portable ZIP: $screenshot"
+              }
+            }
+          }
+          finally {
+            $archive.Dispose()
+          }
 
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: Prumo-Windows-x64-anycpu
-          path: dist/Prumo/
+          name: Prumo-v2.0.0-windows
+          path: |
+            dist/Prumo-2.0.0/
+            dist/Prumo-v2.0.0-windows.zip
           if-no-files-found: error
           retention-days: 14

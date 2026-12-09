@@ -1,7 +1,8 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
-    [ValidateSet('Overview', 'Cleanup', 'Audit', 'Battery')]
-    [string]$Action = 'Overview'
+    [ValidateSet('Overview', 'CleanupPreview', 'CleanupExecute', 'Audit', 'Battery')]
+    [string]$Action = 'Overview',
+    [string]$PreviewPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -136,60 +137,140 @@ function Invoke-Overview {
     Write-Log ('Relatório salvo em: ' + $report)
 }
 
-function Invoke-SafeCleanup {
-    Write-Log 'LIMPEZA SEGURA DE TEMPORÁRIOS'
-    Write-Log 'Regra: somente arquivos com mais de 7 dias nas pastas TEMP do usuário e do Windows.'
-    $cutoff = (Get-Date).AddDays(-7)
-    $roots = @($env:TEMP, (Join-Path $env:WINDIR 'Temp')) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique
-    $totalFiles = 0
-    $totalSkipped = 0
-    [long]$totalBytes = 0
-
-    foreach ($root in $roots) {
-        Write-Log ('Verificando: ' + $root)
-        $stack = New-Object 'System.Collections.Generic.Stack[string]'
-        $stack.Push($root)
-        $rootFiles = 0
-        $rootSkipped = 0
-        while ($stack.Count -gt 0) {
-            $current = $stack.Pop()
-            try { $children = Get-ChildItem -LiteralPath $current -Force -ErrorAction Stop }
-            catch { $rootSkipped++; continue }
-
-            foreach ($item in $children) {
-                if ($item.PSIsContainer) {
-                    if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { $stack.Push($item.FullName) }
-                    continue
-                }
-                if ($item.LastWriteTime -ge $cutoff) { continue }
-                try {
-                    [long]$size = $item.Length
-                    Remove-Item -LiteralPath $item.FullName -Force -ErrorAction Stop
-                    $totalBytes += $size
-                    $totalFiles++
-                    $rootFiles++
-                } catch { $totalSkipped++; $rootSkipped++ }
-            }
-        }
-        Write-Log ('  Removidos: {0}; ignorados ou sem acesso: {1}' -f $rootFiles, $rootSkipped)
-    }
-
-    $mb = [math]::Round($totalBytes / 1MB, 2)
-    Write-Log ('Resultado: {0} arquivo(s), {1} MB liberados; {2} item(ns) ignorados.' -f $totalFiles, $mb, $totalSkipped)
-    Write-Log 'Arquivos recentes, caches de navegador, Prefetch, Downloads, documentos e vídeos não foram tocados.'
-    $report = New-ReportPath -Name 'Limpeza' -Extension 'txt'
-    @(
-        'PRUMO - LIMPEZA DE TEMPORÁRIOS',
-        ('Data: ' + (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')),
-        ('Arquivos removidos: ' + $totalFiles),
-        ('Espaço liberado: ' + $mb + ' MB'),
-        ('Itens ignorados/sem acesso: ' + $totalSkipped),
-        'Regra: arquivos com mais de 7 dias em TEMP do usuário e Windows Temp.',
-        'Nenhum cache de navegador, Prefetch, download ou arquivo pessoal foi removido.'
-    ) | Set-Content -LiteralPath $report -Encoding UTF8
-    Write-Log ('Relatório salvo em: ' + $report)
+function Get-PrumoPendingCleanupRoot {
+    Join-Path $env:LOCALAPPDATA 'Prumo\PendingCleanup'
 }
 
+function ConvertTo-PrumoBase64 {
+    param([AllowEmptyString()][string]$Value)
+    [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Value))
+}
+
+function Invoke-CleanupPreview {
+    Write-Log 'CLEANUP PREVIEW'
+    $modulePath = Join-Path $PSScriptRoot 'Prumo.Cleanup.psm1'
+    if (-not (Test-Path -LiteralPath $modulePath -PathType Leaf)) {
+        throw 'Cleanup module is missing. Restore the complete Prumo portable folder.'
+    }
+
+    Import-Module -Name $modulePath -Force -ErrorAction Stop
+    $cleanupRoot = Join-Path $env:LOCALAPPDATA 'Temp'
+    $preview = Get-PrumoCleanupPreview -Root $cleanupRoot -AgeDays 7
+
+    $pendingRoot = Get-PrumoPendingCleanupRoot
+    $previewPath = ''
+    if ([string]::IsNullOrWhiteSpace([string]$preview.EnumerationError) -and $preview.CandidateCount -gt 0) {
+        New-Item -ItemType Directory -Path $pendingRoot -Force | Out-Null
+
+        Get-ChildItem -LiteralPath $pendingRoot -Filter 'Cleanup-*.json' -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddDays(-1) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+
+        $previewName = 'Cleanup-' + [guid]::NewGuid().ToString('N') + '.json'
+        $previewPath = Join-Path $pendingRoot $previewName
+        $json = $preview | ConvertTo-Json -Depth 8 -Compress
+        Set-Content -LiteralPath $previewPath -Value $json -Encoding UTF8
+    }
+
+    $names = @($preview.Candidates | Select-Object -First 8 | ForEach-Object { [string]$_.Name }) -join ([Environment]::NewLine)
+    $countText = ([int]$preview.CandidateCount).ToString([Globalization.CultureInfo]::InvariantCulture)
+    $bytesText = ([int64]$preview.CandidateBytes).ToString([Globalization.CultureInfo]::InvariantCulture)
+    $skippedText = (@($preview.Skipped).Count).ToString([Globalization.CultureInfo]::InvariantCulture)
+
+    $marker = @(
+        'PRUMO_CLEANUP_PREVIEW',
+        $countText,
+        $bytesText,
+        $skippedText,
+        (ConvertTo-PrumoBase64 -Value $previewPath),
+        (ConvertTo-PrumoBase64 -Value $names),
+        (ConvertTo-PrumoBase64 -Value ([string]$preview.EnumerationError))
+    ) -join '|'
+    Write-Output $marker
+
+    if (-not [string]::IsNullOrWhiteSpace([string]$preview.EnumerationError)) {
+        Write-Log ('Could not enumerate the Temp folder: ' + $preview.EnumerationError)
+        return
+    }
+
+    Write-Log ('Allowed root: ' + $cleanupRoot)
+    Write-Log 'Criteria: ordinary files directly in the Temp root, older than 7 days.'
+    Write-Log 'Subfolders, Windows Temp, recent files, hidden/system/read-only/offline/cloud/reparse files are excluded.'
+    Write-Log ('Candidates: {0}; estimated size: {1:N2} MB.' -f $preview.CandidateCount, ($preview.CandidateBytes / 1MB))
+    Write-Log ('Special-attribute items skipped: ' + @($preview.Skipped).Count)
+    if ($preview.CandidateCount -eq 0) { Write-Log 'No eligible files. Nothing was removed.' }
+}
+
+function Resolve-PrumoPendingPreviewPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $pendingRoot = [System.IO.Path]::GetFullPath((Get-PrumoPendingCleanupRoot)).TrimEnd('\')
+    $normalized = [System.IO.Path]::GetFullPath($Path)
+    $parent = [System.IO.Path]::GetFullPath([System.IO.Path]::GetDirectoryName($normalized)).TrimEnd('\')
+    $leaf = [System.IO.Path]::GetFileName($normalized)
+
+    if (-not [string]::Equals($parent, $pendingRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        $leaf -notmatch '^Cleanup-[0-9a-f]{32}\.json$') {
+        throw 'Invalid preview file name or location.'
+    }
+    if (-not [System.IO.File]::Exists($normalized)) { throw 'Preview does not exist or was already used.' }
+
+    $item = Get-Item -LiteralPath $normalized -Force -ErrorAction Stop
+    if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw 'Preview is a reparse point. Execution was blocked.'
+    }
+    if ($item.Length -gt 5MB) { throw 'Preview file exceeds the allowed size.' }
+
+    return $normalized
+}
+
+function Invoke-SafeCleanup {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $validatedPath = Resolve-PrumoPendingPreviewPath -Path $Path
+    Write-Log 'CLEANUP EXECUTION'
+    try {
+        $previewJson = Get-Content -LiteralPath $validatedPath -Raw -Encoding UTF8
+        $preview = $previewJson | ConvertFrom-Json -ErrorAction Stop
+        if (-not [string]::IsNullOrWhiteSpace([string]$preview.EnumerationError)) {
+            throw 'The preview contains an enumeration error. No files were removed.'
+        }
+
+        $modulePath = Join-Path $PSScriptRoot 'Prumo.Cleanup.psm1'
+        Import-Module -Name $modulePath -Force -ErrorAction Stop
+        $result = Invoke-PrumoCleanup -Preview $preview
+
+        Write-Log ('Files removed: ' + $result.RemovedCount)
+        Write-Log ('Space freed: {0:N2} MB' -f ($result.RemovedBytes / 1MB))
+        Write-Log ('Skipped due to changes, locks or permissions: ' + $result.SkippedCount)
+        foreach ($item in $result.Skipped) {
+            Write-Log ('SKIPPED: {0} | {1}' -f $item.Name, $item.Reason)
+        }
+
+        $report = New-ReportPath -Name 'Limpeza' -Extension 'txt'
+        $lines = New-Object System.Collections.Generic.List[string]
+        $lines.Add('PRUMO - SAFE CLEANUP REPORT')
+        $lines.Add(('Date: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')))
+        $lines.Add(('Root: ' + $result.Root))
+        $lines.Add('Rule: files directly in the current user Temp folder, older than 7 days.')
+        $lines.Add('Subfolders, Windows Temp, personal files, hidden/system/read-only/offline/cloud/reparse files are excluded.')
+        $lines.Add(('Files removed: ' + $result.RemovedCount))
+        $lines.Add(('Space freed: {0:N2} MB' -f ($result.RemovedBytes / 1MB)))
+        $lines.Add(('Items skipped: ' + $result.SkippedCount))
+        $lines.Add('')
+        $lines.Add('REMOVED')
+        foreach ($item in $result.Removed) { $lines.Add(('{0} | {1} bytes' -f $item.Name, $item.Bytes)) }
+        $lines.Add('')
+        $lines.Add('SKIPPED')
+        foreach ($item in $result.Skipped) { $lines.Add(('{0} | {1}' -f $item.Name, $item.Reason)) }
+        $lines | Set-Content -LiteralPath $report -Encoding UTF8
+        Write-Log ('Local report saved: ' + $report)
+    }
+    finally {
+        # Preview is single-use.
+        try { Remove-Item -LiteralPath $validatedPath -Force -ErrorAction SilentlyContinue } catch { }
+    }
+}
 function Invoke-FileAudit {
     Write-Log 'AUDITORIA DE ARQUIVOS'
     Write-Log 'Pastas: Downloads, Área de Trabalho, Documentos, Vídeos e Imagens.'
@@ -310,7 +391,8 @@ function Invoke-BatteryReport {
 try {
     switch ($Action) {
         'Overview' { Invoke-Overview }
-        'Cleanup'  { Invoke-SafeCleanup }
+        'CleanupPreview' { Invoke-CleanupPreview }
+        'CleanupExecute' { Invoke-SafeCleanup -Path $PreviewPath }
         'Audit'    { Invoke-FileAudit }
         'Battery'  { Invoke-BatteryReport }
     }
