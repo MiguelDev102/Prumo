@@ -20,19 +20,21 @@
 - [x] Build local recompilado com metadados 2.0.0.0; ZIP portátil criado.
 - [x] 10 hashes SHA-256 conferidos sem divergência.
 - [x] Workflow do GitHub Actions atualizado para validar sintaxe, executar testes, compilar e conferir pacote/hashes.
+- [x] GitHub Actions aprovado no PR #1: sintaxe, testes, build, hashes e upload do artefato concluídos com sucesso.
 - [ ] Validar visualmente a janela e os diálogos com cliques em uma sessão real.
-- [ ] Repetir os testes em outra conta/instalação Windows 10/11.
-- [ ] Confirmar a execução bem-sucedida do GitHub Actions no pull request.
+- [ ] Repetir a validação em outra conta/instalação Windows 10/11.
 
 ## Git e publicação
 - [x] Repositório de destino confirmado: MiguelDev102/Prumo.
-- [x] Branch de preparação criada a partir da main pública, preservando o histórico.
+- [x] Branch release/v2.0.0 criada a partir do HEAD da main pública, preservando o histórico.
+- [x] Commit 34881e3 enviado; branch local sincronizada e sem alterações pendentes.
+- [x] PR #1 aberto em modo rascunho, direcionado para main.
 - [x] Revisão dos arquivos rastreados: sem executáveis, ZIPs, backups, relatórios locais ou credenciais.
-- [ ] Revisar o pull request e suas verificações.
-- [ ] Mesclar a versão 2.0.0 na main após revisão.
+- [ ] Conferir visualmente a interface e concluir a revisão do PR.
+- [ ] Converter o PR em pronto para revisão e mesclar na main após aprovação.
 - [ ] Criar a tag remota v2.0.0 após o merge.
 - [ ] Criar a GitHub Release e anexar o ZIP portátil e SHA256SUMS.txt.
 
 ## Estado desta etapa
 
-A versão 2.0.0 foi preparada em uma branch separada baseada no histórico público da main. O build e os testes descartáveis passaram na cópia de preparação. A main não foi alterada. A publicação definitiva depende da revisão visual, validação em outra instalação e aprovação/merge do pull request.
+A versão 2.0.0 está enviada ao GitHub em uma branch separada e o PR #1 está aberto como rascunho. O GitHub Actions passou e publicou um artefato temporário de build (retenção de 14 dias). A main não foi alterada, e ainda não existe tag ou GitHub Release oficial. A validação visual manual e o teste em outra instalação continuam pendentes.
