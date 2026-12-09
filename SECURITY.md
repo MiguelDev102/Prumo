@@ -1,19 +1,7 @@
-# Política de segurança
+# Security policy
 
-Obrigado por ajudar a manter o Prumo seguro.
+For security-related reports, open a GitHub issue only when it does not disclose private user data or an exploitable vulnerability. Do not attach personal Prumo reports or logs without removing paths, usernames and machine-specific details.
 
-## Reportar uma vulnerabilidade
+Prumo is a local Windows utility. Review docs/SEGURANCA.md before use. The project does not request automatic elevation, transmit reports or disable Windows security features.
 
-Não publique detalhes de uma vulnerabilidade explorável em uma issue pública. Use os recursos de contato privado de segurança disponibilizados pelo GitHub para este repositório.
-
-Inclua:
-- versão do Prumo e do Windows;
-- passos mínimos para reproduzir;
-- impacto observado;
-- evidências sem caminhos pessoais, tokens ou informações privadas.
-
-## Escopo
-
-O projeto executa tarefas locais de diagnóstico e manutenção. Não deveria enviar dados pela rede, solicitar credenciais, elevar privilégios automaticamente ou apagar arquivos fora do escopo de temporários descrito na documentação.
-
-Leia também [docs/SEGURANCA.md](docs/SEGURANCA.md).
+Please include the Prumo version, Windows version/build and minimal reproduction steps. Do not include passwords, tokens, personal files or private diagnostic reports.

@@ -1,28 +1,35 @@
-# Build output
-/dist/
-/bin/
-/obj/
-
-# Visual Studio / VS Code
+# Build products and local archives
+dist/
+backups/
+tools/
+bin/
+obj/
 .vs/
-.vscode/
 *.user
 *.suo
-
-# Local diagnostics and generated reports
-Relatorios/
-Reports/
+*.cache
 *.log
-Diagnostico-*.txt
-Auditoria-*.txt
-Limpeza-*.txt
-Arquivos-grandes-*.csv
-Duplicatas-confirmadas-*.csv
-Bateria-*.html
-
-# Local machine / temporary data
+*.exe
+*.dll
+*.pdb
+*.zip
 *.tmp
-*.temp
-*.bak
+
+# Local reports and user data
+Relatorios/
+PendingCleanup/
+Prumo/Relatorios/
+*.dmp
 Thumbs.db
-Desktop.ini
+.DS_Store
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+secrets/
+credentials/

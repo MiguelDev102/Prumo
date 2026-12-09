@@ -2,81 +2,58 @@
 
 **Manutenção do Windows, com critério.**
 
-Prumo é um utilitário gratuito e de código aberto para tarefas simples de manutenção no Windows. Ele reúne uma limpeza conservadora de temporários, uma auditoria de arquivos e alguns atalhos úteis do próprio Windows.
+Prumo é uma ferramenta local para diagnóstico, auditoria de arquivos e limpeza conservadora de temporários. A versão 2.0 prioriza transparência: mostra o que será analisado, explica limites e riscos e evita alterações ocultas no sistema.
 
-Não promete aumentar FPS, “liberar toda a RAM” ou acelerar o computador por mágica. A ideia é mostrar o que está acontecendo, fazer apenas o que é previsível e deixar a decisão com quem usa o PC.
+## Recursos
 
-## O que ele faz
+| Recurso | O que faz | Altera arquivos? |
+|---|---|---:|
+| Visão geral | Consulta Windows, CPU, memória, disco, inicialização, Defender, unidades físicas e processos com maior uso de RAM. | Não |
+| Limpeza segura | Faz uma prévia e, após confirmação separada, remove arquivos elegíveis da TEMP local. | Sim, somente após confirmação |
+| Analisar arquivos | Procura arquivos grandes e duplicatas exatas em pastas pessoais, com limites de tempo e quantidade. | Não |
+| Relatório da bateria | Solicita ao Windows um relatório HTML de bateria. | Cria um relatório |
 
-- **Visão geral:** mostra versão do Windows, processador, memória, tempo ligado, espaço livre, plano de energia e, quando disponível, estado reportado das unidades.
-- **Limpeza segura:** remove arquivos com mais de sete dias das pastas TEMP do usuário e do Windows. Arquivos ocupados ou sem permissão são ignorados.
-- **Análise de arquivos:** procura arquivos com 50 MB ou mais em Downloads, Área de Trabalho, Documentos, Vídeos e Imagens. Compara hashes SHA-256 de grupos de mesmo tamanho para confirmar duplicatas dentro de um limite de análise.
-- **Relatório da bateria:** pede ao Windows um relatório HTML, quando o equipamento fornece esses dados.
-- **Atalhos:** abre Gerenciador de Tarefas, aplicativos de inicialização, configurações de armazenamento, Lixeira, Windows Update e Segurança do Windows. Também abre a pasta de relatórios e a pasta TEMP para consulta manual.
-- **Relatórios locais:** grava logs e resultados em `Documentos\Prumo\Relatorios` e remove relatórios próprios com mais de 90 dias.
+## Regras da limpeza
 
-A análise de arquivos tem limite de 20.000 itens ou 45 segundos. Quando o limite é atingido, o relatório informa que a varredura ficou parcial. A auditoria não exclui nada. Relatórios e logs do próprio Prumo com mais de 90 dias são removidos para a pasta não crescer indefinidamente.
+A limpeza considera somente arquivos diretamente dentro de %LOCALAPPDATA%\Temp, com data de modificação superior a sete dias. Não percorre subpastas nem inclui %WINDIR%\Temp, Downloads, Documentos, Área de Trabalho, vídeos, imagens, Prefetch, caches de navegador ou Lixeira.
 
-## O que ele não faz
+Somente arquivos com atributo exatamente Archive ou Normal podem entrar na prévia. Arquivos com atributos combinados, ocultos, de sistema, somente leitura, temporários especiais, compactados, criptografados, offline/nuvem, links ou bits desconhecidos ficam fora. Arquivos bloqueados, sem permissão, alterados depois da prévia ou que desapareceram são ignorados.
 
-Prumo não desativa serviços, não altera o Registro, não encerra processos, não mexe em Prefetch, não limpa caches de navegador, não apaga downloads ou arquivos pessoais e não cria tarefas agendadas. Também não tenta forçar a liberação de memória: o Windows administra isso sozinho.
+O fluxo tem duas etapas: a prévia apresenta quantidade, espaço estimado e primeiros nomes; uma segunda janela pede confirmação. A prévia expira após dez minutos e é de uso único. Cada item é revalidado antes da exclusão.
 
-A limpeza de temporários é a única rotina que remove arquivos. Ela pede confirmação e usa uma regra de idade de sete dias. A reinicialização, quando solicitada pela interface, também pede confirmação e inicia uma contagem de 60 segundos que pode ser cancelada.
+## Instalação
 
-## Requisitos
+1. Extraia Prumo-v2.0.0-windows.zip.
+2. Mantenha Prumo.exe, Prumo.ps1 e Prumo.Cleanup.psm1 juntos na mesma pasta.
+3. Execute Prumo.exe. Não há elevação UAC automática.
+4. Leia GUIA.md antes de usar a limpeza ou reinicialização.
 
-- Windows 10 ou Windows 11.
-- Windows PowerShell 5.1.
-- .NET Framework disponível no Windows (usado para compilar a interface).
-- Conta comum do Windows. O Prumo não solicita elevação administrativa por padrão.
+Requer Windows 10/11 e Windows PowerShell 5.1. Não exige internet durante o uso.
 
-Não é necessário instalar Python, Node.js, Java ou baixar dependências.
+## Relatórios e privacidade
 
-## Instalação e uso
+Relatórios e logs ficam em Documentos\Prumo\Relatorios. Relatórios de auditoria podem conter nomes de processos e caminhos completos; revise antes de compartilhar.
 
-### Criar o executável
+A prévia pendente fica temporariamente em %LOCALAPPDATA%\Prumo\PendingCleanup, é de uso único e é removida após execução ou cancelamento. Prumo não envia dados, não tem telemetria, não baixa módulos e não se atualiza sozinho.
 
-1. Baixe o código-fonte pelo botão **Code → Download ZIP** ou clone este repositório.
-2. Extraia a pasta.
-3. Execute `Build-Prumo.bat`.
-4. O construtor compila `Prumo.exe`, copia o arquivo de manutenção ao lado dele e instala a pasta portátil em `Documentos\Prumo`.
+## Segurança
 
-Também é possível abrir o Windows PowerShell 5.1 na pasta do projeto e executar:
+Prumo não modifica Registro, serviços, Defender, Firewall, Windows Update, tarefas agendadas, BCD, plano de energia ou limites de CPU. Não encerra processos para "liberar RAM", não apaga Prefetch e não tenta remover arquivos bloqueados à força.
 
-```powershell
-.\build.ps1 -InstallToDocuments
-```
+Nenhum critério de idade prova que um temporário deixou de ser necessário ao aplicativo que o criou. A limpeza exige revisão humana. Consulte docs/SEGURANCA.md e GUIA.md.
 
-Para apenas gerar a versão portátil dentro de `dist\Prumo`, sem copiar para Documentos:
+## Desenvolvimento e testes
 
-```powershell
-.\build.ps1
-```
+- Código-fonte: src/
+- Teste comportamental: tests/Test-Cleanup.ps1 (última execução: 31 aprovados, 0 falhas, 1 cenário ignorado por restrição de symlink nesta conta).
+- Build: build.ps1 (Windows PowerShell 5.1)
 
-Mantenha `Prumo.exe` e `Prumo.ps1` juntos. O executável inicia o script local que acompanha o projeto. O manifesto declara nível de execução `asInvoker`: o programa não pede elevação administrativa.
+Execute sem privilégios administrativos:
 
-### Executar
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Cleanup.ps1
 
-Abra `Documentos\Prumo\Prumo.exe`. A tela mostra quatro ações principais e atalhos do Windows. As tarefas aparecem no painel **Atividade**. Os arquivos gerados ficam em `Documentos\Prumo\Relatorios`.
-
-## Privacidade
-
-Prumo trabalha localmente. Não envia arquivos, relatórios, nomes de processos ou dados do computador para servidores. Não possui atualizador automático nem telemetria. Os relatórios podem conter caminhos pessoais do Windows; revise-os antes de publicar ou enviar a alguém.
-
-## Código e compilação
-
-A interface está em `src/Launcher.cs`. As tarefas de manutenção ficam em `src/Prumo.ps1`. `build.ps1` compila a interface com o compilador .NET Framework disponível no Windows PowerShell 5.1 e monta a pasta portátil.
-
-O GitHub Actions também compila o projeto em um runner Windows e publica a pasta como artefato da execução. O projeto não inclui executável pré-compilado no repositório.
-
-## Limitações conhecidas
-
-- O estado de saúde da unidade depende do que o Windows e o driver disponibilizam. A ausência dessa informação não significa defeito.
-- O relatório de bateria pode não ser gerado em computadores sem bateria ou sem dados expostos pelo firmware.
-- A análise de arquivos é limitada por tempo e quantidade. Um resultado parcial não representa o disco inteiro.
-- A quantidade de espaço liberado varia. Em algumas execuções, poucos ou nenhum temporário antigo estarão disponíveis.
-- O executável é compilado localmente e não possui assinatura digital. O Windows ou um antivírus pode exibir um aviso de editor desconhecido.
+Consulte CHANGELOG.md, GUIA.md, docs/SEGURANCA.md e tests/RESULTADO-TESTES.md.
 
 ## Licença
 
-Distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
+MIT. Consulte LICENSE.
